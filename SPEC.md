@@ -19,7 +19,7 @@ graph), and compares rules vs model vs combined on the scoreboard.
 ## MVP scope
 - In:
   - Fraud lane on the ULB Credit Card Fraud dataset; AML lane on Elliptic / Elliptic++
-  - Replayer → Aiven Kafka (5 topics) → Spark Structured Streaming on an Oracle Always Free VM
+  - Replayer → Aiven Kafka (5 topics) → Spark Structured Streaming on a Google Cloud VM
   - Rules + gradient-boosted models; SHAP drivers; label-based scoring by a separate evaluator
   - Case queue and analyst console (FastAPI on a Hugging Face Docker Space, Aiven Postgres)
   - Live case notes from an open-source model on a ZeroGPU Space, called from the browser;
@@ -29,11 +29,13 @@ graph), and compares rules vs model vs combined on the scoreboard.
 - Out (explicitly):
   - Synthetic datasets (PaySim, IBM AML), IEEE-CIS hosting, Elliptic2, GNNs
   - Free-text prompts from visitors; any visitor action that persists for other visitors
-  - Paid hosting beyond the existing Hugging Face PRO plan
+  - Paid hosting beyond the existing Hugging Face PRO plan and the Google Cloud trial credit
   - "Break something" drill (parked)
 
 ## Architecture constraints
-- Python 3.12, uv; Spark 3.5 Structured Streaming in `local[2]` on ARM (2 OCPU / 12 GB)
+- Python 3.12, uv; Spark 3.5 Structured Streaming in `local[2]` on a Google Cloud `e2-standard-2`
+  (2 vCPU / 8 GB, x86, Ubuntu 22.04, `northamerica-northeast2`), 3 GB per Spark job; paid from the
+  $300 / 90-day trial credit (until ~Mar 7, 2027)
 - Kafka: Aiven free tier, SASL_SSL, max 5 topics × 2 partitions, ~125 KiB/s each way
 - Topics: `card-txns`, `chain-txns`, `alerts`, `case-events`, `ops-heartbeat`
 - Web: Hugging Face Docker Space on CPU Basic (disk not persistent); cases in Aiven Postgres

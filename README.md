@@ -34,9 +34,9 @@ Real data, replayed timing, no real customers affected. Sources and licences: [d
 
 ```mermaid
 flowchart LR
-  rp["Replayer<br/>(Oracle VM)"] --> k[("Kafka<br/>Aiven free")]
-  k --> sf["Spark: fraud lane<br/>(Oracle VM)"]
-  k --> sa["Spark: AML lane<br/>(Oracle VM)"]
+  rp["Replayer<br/>(Google Cloud VM)"] --> k[("Kafka<br/>Aiven free")]
+  k --> sf["Spark: fraud lane<br/>(Google Cloud VM)"]
+  k --> sa["Spark: AML lane<br/>(Google Cloud VM)"]
   sf --> k
   sa --> k
   k -->|alerts| app["Console<br/>(HF Docker Space)"]

@@ -1,6 +1,6 @@
 # scripts/
 
-Scripts that touch **live** services (Kaggle downloads, Aiven, Oracle VM, Hugging Face uploads)
+Scripts that touch **live** services (Kaggle downloads, Aiven, the Google Cloud VM, Hugging Face uploads)
 live here, and only you run them. Each reads its credentials from `.env`.
 
 Planned (see BUILD.md):

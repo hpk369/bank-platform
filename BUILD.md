@@ -1,6 +1,6 @@
 # BUILD · Fraud & AML Streaming Platform (P3)
 
-Upgrade of `hpk369/bank-platform`: real public datasets (ULB card fraud, Elliptic / Elliptic++ AML) replayed through real Kafka (Aiven free) and Spark Structured Streaming (Oracle Always Free VM), with an analyst console on Hugging Face and live LLM case notes.
+Upgrade of `hpk369/bank-platform`: real public datasets (ULB card fraud, Elliptic / Elliptic++ AML) replayed through real Kafka (Aiven free) and Spark Structured Streaming (Google Cloud `e2-standard-2` VM in Toronto), with an analyst console on Hugging Face and live LLM case notes.
 
 Plans live in the Obsidian vault: `Agents/Fraud and AML Streaming Platform/` → **P3 00 - Plan Index**.
 
@@ -19,7 +19,7 @@ Status: **planned**. This `v3` branch starts from `ce-portfolio-template`; nothi
 
 | Phase | Plan note | Files (planned) | Gate |
 |---|---|---|---|
-| 01 | P3 01 - Accounts and Hosting Setup | `pyproject.toml`, `infra/aiven/topics.sh`, `infra/oracle/bootstrap.sh`, `infra/oracle/*.service`, `infra/oracle/smoke_produce.py`, hello-world `space/` + `notes_space/` | Heartbeat VM → Aiven → Space; ZeroGPU hello from the browser |
+| 01 | P3 01 - Accounts and Hosting Setup | `pyproject.toml`, `infra/aiven/topics.sh`, `infra/gcp/create_vm.sh`, `infra/gcp/bootstrap.sh`, `infra/gcp/*.service`, `infra/gcp/smoke_produce.py`, hello-world `space/` + `notes_space/` | Heartbeat VM → Aiven → Space; ZeroGPU hello from the browser |
 | 02 | P3 02 - Real Datasets and Data Contracts | `data/download.py`, `data/prepare_ulb.py`, `data/prepare_elliptic.py`, `data/checks.py`, `data/DATA_CARD.md`, `config/contracts/*.yaml` | Counts match published figures; no labels in stream files |
 | 03 | P3 03 - Kafka and Spark Streaming Pipeline | `stream/replayer.py`, `stream/spark_fraud.py`, `stream/common/kafka_conf.py`, `stream/health.py`, `config/constants.yaml`, `tests/test_replayer.py`, `tests/test_rules.py` | Fraud lane live; restart without duplicates |
 | 04 | P3 04 - Fraud Detection Models and Rules | `models/train_fraud.py`, `models/evaluate_fraud.py`, `models/publish.py`, `explain/feature_notes.yaml` | Model beats rules; SHAP on every alert |
@@ -44,7 +44,7 @@ p3/
 ├── notes_space/   case-notes LLM (Gradio, ZeroGPU)
 ├── eval/          golden sets, evaluator, results/
 ├── monitor/       drift
-├── infra/         aiven/, oracle/
+├── infra/         aiven/, gcp/
 ├── docs/          runbook, integration guide, ADRs, diagrams; docs/replay/ for the GitHub Pages fallback
 ├── scripts/       live-service scripts you run yourself
 └── tests/         unit tests + fixtures (tests/fixtures/, a few rows per contract)

@@ -1,7 +1,7 @@
 # Project
 Fraud & AML Streaming Platform (v3 of hpk369/bank-platform), part of a Customer Engineer portfolio.
 Real public datasets (ULB credit card fraud; Elliptic / Elliptic++ Bitcoin AML) are replayed through
-Kafka (Aiven free tier) and Spark Structured Streaming (Oracle Always Free VM) into an analyst
+Kafka (Aiven free tier) and Spark Structured Streaming (Google Cloud e2-standard-2 VM, Toronto) into an analyst
 console on a Hugging Face Space, with live LLM case notes from a ZeroGPU Space.
 SPEC.md is the source of truth for scope; BUILD.md maps phases to files. Anything not in SPEC.md is out of scope.
 This is the `v3` branch: fresh code. The old code stays on `main` and `Kafka-and-Spark-upgrade`

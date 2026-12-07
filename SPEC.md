@@ -35,7 +35,7 @@ graph), and compares rules vs model vs combined on the scoreboard.
 ## Architecture constraints
 - Python 3.12, uv; Spark 3.5 Structured Streaming in `local[2]` on a Google Cloud `e2-standard-2`
   (2 vCPU / 8 GB, x86, Ubuntu 22.04, `northamerica-northeast2`), 3 GB per Spark job; paid from the
-  $300 / 90-day trial credit (until ~Mar 7, 2027)
+  $300 / 90-day trial credit
 - Kafka: Aiven free tier, SASL_SSL, max 5 topics × 2 partitions, ~125 KiB/s each way
 - Topics: `card-txns`, `chain-txns`, `alerts`, `case-events`, `ops-heartbeat`
 - Web: Hugging Face Docker Space on CPU Basic (disk not persistent); cases in Aiven Postgres

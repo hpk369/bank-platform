@@ -1,0 +1,59 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code (personal approvals and worktrees stay local)
+.claude/settings.local.json
+.claude/worktrees/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+coverage/
+.next/
+*.tsbuildinfo
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Public datasets, downloaded by data/download.py (never committed; see data/DATA_CARD.md)
+data/raw/
+data/out/
+labels/
+*.parquet
+*.csv.gz
+
+# Model artifacts go to the Hugging Face Hub, not git
+models/artifacts/
+*.onnx
+*.txt.model
+
+# Spark streaming state
+checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log

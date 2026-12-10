@@ -1,0 +1,114 @@
+{
+  "$schema": "demo-ui/demo.config.schema.json",
+  "version": 1,
+  "look": "bw",
+  "project": {
+    "name": "Banking Transaction Platform",
+    "pitch": "A bank's payment system that flags suspicious transactions as they happen, and explains each alert in one sentence.",
+    "stack": [
+      "Kafka",
+      "Spark Structured Streaming",
+      "FastAPI",
+      "PostgreSQL",
+      "Python"
+    ],
+    "notice": "**Accounts and payments are synthetic.** The stream is generated in your browser and checked with the same two rules and thresholds as the platform (`src/fraud_detector.py`).",
+    "links": {
+      "readme": "https://github.com/hpk369/bank-platform#readme",
+      "source": "https://github.com/hpk369/bank-platform",
+      "portfolio": "https://portfolio.inkandinfra.com/"
+    },
+    "proves": "Explaining a streaming system's alerts to the people who act on them",
+    "facts": [
+      {
+        "label": "Rules",
+        "value": "Amount over $5,000 · 5+ earlier payments from one account in 5 minutes"
+      }
+    ]
+  },
+  "intro": {
+    "text": "Watch the stream, then inject a pattern from the examples and click **Explain** on the alert it raises."
+  },
+  "modes": {
+    "default": "live",
+    "live": {
+      "stage": "custom",
+      "module": "live.js",
+      "url": "REPLACE_WITH_wss://your-backend/stream",
+      "title": "Live stream"
+    },
+    "sim": {
+      "module": "sim.js",
+      "title": "Payment stream",
+      "name": "Simulation",
+      "label": "Simulation · synthetic stream in your browser",
+      "options": {
+        "tickMs": 450
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "watch",
+      "label": "Watch normal traffic",
+      "scenario": "reset",
+      "expect": "Alerts are rare",
+      "explain": [
+        "Synthetic payments from 200 accounts arrive a few times a second.",
+        "Each one goes through the platform's two rules as it arrives.",
+        "Ordinary traffic rarely trips them, which is the point."
+      ]
+    },
+    {
+      "id": "burst",
+      "label": "Card-testing burst",
+      "scenario": "burst",
+      "expect": "VELOCITY alert",
+      "explain": [
+        "Six small payments hit one account within seconds, a common card-testing pattern.",
+        "The velocity rule counts the account's payments in the last 5 minutes.",
+        "The sixth payment found five before it, so it tripped the rule."
+      ]
+    },
+    {
+      "id": "large",
+      "label": "One very large payment",
+      "scenario": "large",
+      "expect": "HIGH_AMOUNT alert",
+      "explain": [
+        "One payment came in at $8,450 on an account that usually spends under $300.",
+        "The amount rule flags anything over $5,000, the platform's configured threshold.",
+        "The alert names the rule and the threshold, so an analyst knows what to check."
+      ]
+    }
+  ],
+  "how": [
+    "**Payments stream through Kafka** into a Spark Structured Streaming job.",
+    "**Two rules check each payment** as it arrives: amount over $5,000 (HIGH_AMOUNT), and 5 or more earlier payments from the same account in a 5-minute window (VELOCITY). Thresholds live in `src/config.py`.",
+    "**Alerts go to their own Kafka topic** with the rule, severity and reason.",
+    "**A FastAPI server** streams the results to the dashboard over a WebSocket when you run it locally."
+  ],
+  "artifacts": [
+    {
+      "label": "Architecture",
+      "href": "https://github.com/hpk369/bank-platform#architecture",
+      "note": "Diagram and data flow"
+    },
+    {
+      "label": "Quickstart",
+      "href": "https://github.com/hpk369/bank-platform#quick-start",
+      "note": "Run it locally, with Kafka or Spark"
+    },
+    {
+      "label": "Fraud rules",
+      "href": "https://github.com/hpk369/bank-platform#fraud-detection-rules",
+      "note": "What each rule checks"
+    },
+    {
+      "label": "Configuration",
+      "href": "https://github.com/hpk369/bank-platform#configuration",
+      "note": "Thresholds, topics, Spark settings"
+    }
+  ],
+  "footer": "Synthetic accounts and payments."
+}

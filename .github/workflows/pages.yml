@@ -1,11 +1,16 @@
-name: Deploy Dashboard to GitHub Pages
+name: Deploy Demo to GitHub Pages
 
+# Deploys the demo page in demo/ when the default branch changes.
+# Feature branches (including claude/**) no longer deploy, so an unmerged branch
+# can't replace the live demo. To redeploy by hand: Actions → this workflow → Run workflow.
 on:
   push:
     branches:
+      - Kafka-and-Spark-upgrade
       - main
-      - master
-      - "claude/**"
+    paths:
+      - "demo/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

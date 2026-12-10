@@ -42,10 +42,12 @@ export function mount(el, ctx) {
   el.append(h('div', { class: 'du-result', style: 'border-top:0' },
     h('div', { class: 'du-form__row' }, playBtn, speedBtn, h('span', { class: 'du-form__hint' }, 'Synthetic payments, generated here from a fixed seed.')),
     h('div', { class: 'du-metrics' }, metric(m.processed, 'payments checked'), metric(m.flagged, 'alerts raised'), metric(m.rate, 'flagged')),
-    h('div', {}, h('div', { class: 'du-label du-block-label' }, 'Latest payments'),
-      h('div', { class: 'du-table-wrap' }, h('table', { class: 'du-table' },
-        h('thead', {}, h('tr', {}, ['Time', 'Account', 'Merchant', 'Amount', 'Status'].map((t) => h('th', { scope: 'col' }, t)))), rows))),
-    h('div', {}, h('div', { class: 'du-label du-block-label' }, 'Alerts'), empty, alerts)));
+    // Alerts beside the feed when the stage is wide; stacked (alerts first) when it isn't.
+    h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px;align-items:start' },
+      h('div', {}, h('div', { class: 'du-label du-block-label' }, 'Alerts'), empty, alerts),
+      h('div', {}, h('div', { class: 'du-label du-block-label' }, 'Latest payments'),
+        h('div', { class: 'du-table-wrap' }, h('table', { class: 'du-table' },
+          h('thead', {}, h('tr', {}, ['Time', 'Account', 'Merchant', 'Amount', 'Status'].map((t) => h('th', { scope: 'col' }, t)))), rows))))));
 
   function payment(over = {}) {
     const acc = over.account ? ACCOUNTS.find((a) => a.id === over.account) : ACCOUNTS[Math.floor(rand() * ACCOUNTS.length)];

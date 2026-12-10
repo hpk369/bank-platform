@@ -16,7 +16,8 @@
     "links": {
       "readme": "https://github.com/hpk369/bank-platform#readme",
       "source": "https://github.com/hpk369/bank-platform",
-      "portfolio": "https://portfolio.inkandinfra.com/"
+      "portfolio": "https://portfolio.inkandinfra.com/",
+      "blog": "https://portfolio.inkandinfra.com/articles/banking-transaction-platform.html"
     },
     "proves": "Explaining a streaming system's alerts to the people who act on them",
     "facts": [

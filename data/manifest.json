@@ -1,0 +1,38 @@
+{
+  "datasets": {
+    "elliptic": {
+      "downloaded_at": "2026-12-12T13:00:29Z",
+      "files": [
+        {
+          "bytes": 3305144,
+          "path": "data/raw/elliptic/elliptic_bitcoin_dataset/elliptic_txs_classes.csv",
+          "sha256": "93e2e7b2405c735ba752bf6ba06b947561deddd1f5a8fc91e46f6a4c0e439493"
+        },
+        {
+          "bytes": 4470584,
+          "path": "data/raw/elliptic/elliptic_bitcoin_dataset/elliptic_txs_edgelist.csv",
+          "sha256": "a35053ba68a98e4382cae2ba65b9d9e36b23b6439e02dff084971b1b72a5156e"
+        },
+        {
+          "bytes": 689683771,
+          "path": "data/raw/elliptic/elliptic_bitcoin_dataset/elliptic_txs_features.csv",
+          "sha256": "fd7f83573443c9e302e371d3f110e3b6224160f5d1ed8a287757936127800ff0"
+        }
+      ],
+      "kaggle_slug": "ellipticco/elliptic-data-set",
+      "source": "https://www.kaggle.com/datasets/ellipticco/elliptic-data-set"
+    },
+    "ulb": {
+      "downloaded_at": "2026-12-12T13:00:31Z",
+      "files": [
+        {
+          "bytes": 150828752,
+          "path": "data/raw/ulb/creditcard.csv",
+          "sha256": "76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89"
+        }
+      ],
+      "kaggle_slug": "mlg-ulb/creditcardfraud",
+      "source": "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud"
+    }
+  }
+}

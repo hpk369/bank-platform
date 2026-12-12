@@ -4,6 +4,8 @@ Real public datasets (ULB credit card fraud; Elliptic / Elliptic++ Bitcoin AML) 
 Kafka (Aiven free tier) and Spark Structured Streaming (Google Cloud e2-standard-2 VM, Toronto) into an analyst
 console on a Hugging Face Space, with live LLM case notes from a ZeroGPU Space.
 SPEC.md is the source of truth for scope; BUILD.md maps phases to files. Anything not in SPEC.md is out of scope.
+**Start every session by reading docs/BUILD-PLAN.md**: your job, how we work, environment, data contracts,
+the blocks with their gates, and the Status table you update at the end of each block.
 This is the `v3` branch: fresh code. The old code stays on `main` and `Kafka-and-Spark-upgrade`
 until the v3 demo works; don't copy from it unless I ask.
 
@@ -24,7 +26,8 @@ until the v3 demo works; don't copy from it unless I ask.
 - Labels never reach the scoring jobs. They live only in label side tables read by the evaluator.
 - Never write that a person or wallet committed a crime. Say "flagged" or "labelled", and show hashes truncated.
 - Every number in the README or on the page must come from the running stack or a committed scorecard.
-- Ask before adding a dependency, and say why.
+- Dependencies named in docs/BUILD-PLAN.md are already approved: add them without asking.
+  Ask only before adding anything that isn't named there, and say why.
 - Don't push, publish or deploy. Commit on the current branch (v3 or a branch off it) with a conventional commit message.
 - When you make a design choice, note it so I can write an ADR.
 - Before committing a finished slice, use the changelog skill: record what changed and why,

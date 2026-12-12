@@ -1,0 +1,278 @@
+# BUILD-PLAN: how Claude Code builds v3
+
+This is your job description for this repo. Read it at the start of every session, together with
+`CLAUDE.md` (rules), `SPEC.md` (scope) and `BUILD.md` (file map and release steps). If this file and
+`SPEC.md` disagree, `SPEC.md` wins and you tell me.
+
+---
+
+## 1. Your job in one paragraph
+
+Build **v3 of `hpk369/bank-platform`**: a fraud-and-AML streaming platform that replays **real public
+datasets** (ULB credit-card fraud, Elliptic Bitcoin AML) through **real Kafka** (Aiven free tier) and
+**real Spark Structured Streaming** (a Google Cloud VM), scores every event with rules + LightGBM,
+puts alerts into **one analyst case queue** (FastAPI console on a Hugging Face Space, cases in Aiven
+Postgres), and lets a visitor **generate case notes live** with an open-source LLM on a ZeroGPU Space,
+followed by a **deterministic faithfulness check** on every note. It is a portfolio demo for
+Customer Engineer / support-engineer roles: honest metrics, clear operations story, no shortcuts that
+a reviewer would catch.
+
+## 2. How we work
+
+- **One block per session** (section 7). Start by reading the Status table (section 8), say which
+  block you're on and what you'll do, then build.
+- **Stop at the gate.** When your part of a block is done, run the tests, show me the gate checklist,
+  and list the 🧑 steps I need to do. Don't start the next block until I say the gate passed.
+- **🧑 steps are mine**: sign-ups, secrets, running things against live services, cloud consoles,
+  pushing. Write the scripts and exact commands; I run them. Never run anything that talks to
+  Aiven, Google Cloud, Kaggle or Hugging Face yourself.
+- **Dependencies named in this file are approved**; add them without asking. Ask only before adding
+  anything not named here, and before any design choice that isn't written here. Note design choices so I can turn them into ADRs.
+- **Commit** on `v3` (or a short branch off it) with conventional commit messages. Never push.
+  Use the changelog skill when a block is finished and show me the entry first.
+- **Update section 8** (Status) at the end of every block in the same commit.
+- If a block gets stuck, say so early and propose its **cut line** instead of working around it.
+- I'm strong in Python, Spark, Kafka and SQL, less so in Linux admin: explain shell/systemd steps
+  in plain words when you hand them to me.
+
+## 3. Non-negotiables
+
+1. **Labels never reach the scoring jobs.** Stream files and Kafka messages carry no label field.
+   Labels live only in `labels/*.parquet` side tables read by the evaluator. A test enforces this.
+2. **No label-as-rule.** The old v2 `DATASET_FRAUD` rule (and PaySim's `BALANCE_DRAIN`) do not exist here.
+3. **Real data only, honestly described.** "Real data, replayed timing, no real customers affected."
+   PCA features (`V1–V28`) are described only relatively ("lower than 99.9% of legitimate
+   transactions in training"), never given invented meanings.
+4. **No accusations.** Say "flagged" / "labelled illicit in the dataset". Never "is fraudulent",
+   "criminal", "guilty", "laundered". Show hashes truncated.
+5. **Notes are grounded.** The LLM sees only the case's evidence JSON. Every number, amount,
+   percentile, ID and hash prefix in a note must appear in the evidence; every red flag cites an
+   evidence ID `[E#]`. If grounding fails, fix the prompt, never loosen the checker.
+6. **Measured numbers only** in the README and on the page (from the running stack or a committed
+   scorecard). No throughput claims we didn't measure.
+7. **No secrets in the repo.** Only variable names in `.env.example`. Tests never touch live services.
+8. **No free-text input from visitors**, and nothing a visitor does persists for other visitors.
+
+## 4. Environment (already set up by me)
+
+| Piece | Where | Details you need |
+| --- | --- | --- |
+| Kafka | Aiven free tier, service `p3-kafka` | SASL_SSL, mechanism `SCRAM-SHA-256` (fallback `SCRAM-SHA-512`), user `avnadmin`, CA file. Max **5 topics × 2 partitions**, ~250 KiB/s throughput cap, no Kafka Connect, powers off after ~24 h without traffic |
+| Topics (exist) | Aiven | `card-txns`, `chain-txns`, `alerts`, `case-events`, `ops-heartbeat` |
+| Case store | Aiven free Postgres, service `p3-postgres` | `DATABASE_URL` (`postgres://…?sslmode=require`); small; may power off when idle |
+| Workers | Google Cloud VM `p3-workers`, zone `northamerica-northeast2-a` | `e2-standard-2` (2 vCPU / 8 GB, x86_64), Ubuntu 22.04, outbound only. Paid from trial credit. Resize option: `e2-highmem-2` (16 GB) |
+| Console | HF Docker Space `fincrime-console` | CPU Basic, port 7860, disk not persistent, sleeps after 48 h idle |
+| Case-notes LLM | HF Gradio Space `fincrime-notes` | ZeroGPU (Gradio SDK only), called **from the visitor's browser** with `@gradio/client` |
+| Data / models | HF dataset repo `fincrime-data` (private), model repo `fincrime-models` | Artifacts go here, never into git |
+| Dev machine | My Mac (Apple silicon, 8 GB RAM) | uv, Java 17, Docker Desktop, pre-commit. Keep local Spark at `local[2]`, driver ≤ 2 GB |
+
+Secrets live outside the repo (`~/secrets/p3/`, `~/.kaggle/access_token`). Env var names:
+`KAFKA_BOOTSTRAP`, `KAFKA_AUTH` (`plaintext` | `sasl` | `cert`), `KAFKA_SASL_MECHANISM`,
+`KAFKA_USER`, `KAFKA_PASSWORD`, `KAFKA_CA_PEM_PATH` (or `KAFKA_CA_PEM` contents on the Space),
+`DATABASE_URL`, `HF_TOKEN`, `HF_DATASET_REPO`, `HF_MODEL_REPO`, `NOTES_SPACE_ID`, `KAGGLE_API_TOKEN`.
+
+## 5. Architecture
+
+```mermaid
+flowchart LR
+    subgraph GCE["Google Cloud VM p3-workers"]
+        RP["stream/replayer.py"]
+        SF["stream/spark_fraud.py"]
+        SA["stream/spark_aml.py"]
+        EV["eval/evaluator.py"]
+    end
+    subgraph AIV["Aiven"]
+        T1[(card-txns)] --- T2[(chain-txns)] --- T3[(alerts)] --- T4[(case-events)] --- T5[(ops-heartbeat)]
+        PG[("Postgres: cases, dispositions, notes")]
+    end
+    HUB["HF Hub: fincrime-data, fincrime-models"] --> RP & SF & SA
+    RP --> T1 & T2
+    T1 --> SF --> T3
+    T2 --> SA --> T3
+    T3 --> APP["HF Space fincrime-console<br/>FastAPI + static UI"]
+    APP --> PG
+    B(["Visitor browser"]) --> APP
+    B -->|evidence JSON| LLM["HF Space fincrime-notes<br/>ZeroGPU"]
+    B -->|note| APP
+```
+
+Local development uses `docker-compose.dev.yml` (single-node KRaft Kafka + Postgres) with
+`KAFKA_AUTH=plaintext`, so nothing waits on cloud accounts.
+
+## 6. Data contracts and splits
+
+**Datasets**
+| Lane | Dataset | Facts to assert in `data/checks.py` |
+| --- | --- | --- |
+| Fraud | Kaggle `mlg-ulb/creditcardfraud` (`creditcard.csv`) | 284,807 rows, 492 fraud; columns `Time`, `V1–V28`, `Amount`, `Class` |
+| AML | Kaggle `ellipticco/elliptic-data-set` (features, classes, edgelist) | 203,769 txns, 234,355 edges, 49 time steps; 4,545 illicit, 42,019 licit, rest unknown |
+
+Kaggle CLI needs `kaggle>=1.8` **and `six`** (kaggle imports it without declaring it).
+
+**Splits (fixed, so nothing leaks)**
+- ULB: sort by `Time`; first 70% train, next 10% validation, last 20% replay/test. Only the replay slice is streamed.
+- Elliptic: time steps 1–34 train, 35–49 replay/test (the split of the original Elliptic paper). Only replay steps are streamed. Graph features are computed **in time order using only edges and labels revealed up to that step**.
+
+**`card-txns` message**: `event_id`, `event_time` (replay clock), `source_time_s`, `amount`,
+`v1..v28`, `replay_run_id`, `dataset="ulb-ccfraud"`. No label.
+**`chain-txns` message**: `event_id` (Elliptic txId), `time_step`, `replay_run_id`,
+`dataset="elliptic"`; features joined in Spark from Parquet by `event_id` (keeps messages small). No label.
+**`alerts` message**: `event_id` (key), `lane`, `score`, `threshold`, `rules[]`, `drivers[3]`,
+`evidence` (JSON with evidence IDs `E1..En`), `produced_at`, `scored_at`.
+**Size budget**: keep replay under ~150 msg/s to stay inside the Aiven cap with headroom.
+
+## 7. Blocks
+
+Priorities: **P0** blocks make a complete demo on their own; **P1** blocks make it stronger.
+Cut order if stuck: Block 5 (AML) first, then Block 7's custom domain, then Block 6's live
+scoreboard panel. Never cut the faithfulness check or the labels rule.
+
+### Block 0 · Skeleton + local Kafka (P0)
+- `pyproject.toml` for uv, Python 3.12: ruff, mypy, pytest; deps confluent-kafka, pyspark 3.5,
+  pandas, pyarrow, lightgbm, shap, fastapi, uvicorn, psycopg, pyyaml, huggingface_hub,
+  kaggle>=1.8, six (approved).
+- `config/constants.yaml` (topics, replay speed, thresholds as placeholders);
+  `config/contracts/card-txns.yaml`, `chain-txns.yaml`, `alerts.yaml` from section 6.
+- `stream/common/kafka_conf.py`: one function building client config from env for
+  `KAFKA_AUTH=plaintext|sasl|cert`, for both confluent-kafka and Spark option names
+  (Spark: `kafka.security.protocol=SASL_SSL`, `kafka.sasl.mechanism`, `kafka.sasl.jaas.config`
+  with `ScramLoginModule`, `kafka.ssl.truststore.type=PEM`, `kafka.ssl.truststore.location`).
+  Update `.env.example`.
+- `docker-compose.dev.yml` (official `apache/kafka` single-node KRaft + Postgres), `Makefile` with `dev-up` / `dev-down`.
+- Tests for `kafka_conf`.
+- **Gate:** `make dev-up` works, `uv run pytest` passes, lint clean.
+
+### Block 1 · Real data (P0)
+- `data/download.py` (Kaggle API, sha256 into `data/manifest.json`), `data/prepare_ulb.py`,
+  `data/prepare_elliptic.py` (with time-ordered graph features: in/out degree, 2-hop reach,
+  hops to nearest known-illicit node within 3, share of illicit neighbours), `data/checks.py`,
+  `data/DATA_CARD.md` skeleton (source, licence placeholder, citation, what's real, caveats),
+  `scripts/publish_data.py` (HF dataset repo).
+- Outputs: `data/out/*.parquet` (stream files, no labels), `labels/*.parquet`. All gitignored.
+- Tiny fixtures in `tests/fixtures/`. **Don't run the download**; I will.
+- **Gate:** `checks.py` prints PASS for every count; no label columns in stream files.
+- **Cut line:** Elliptic prep stuck → continue with ULB; AML returns in Block 5.
+
+### Block 2 · Fraud lane locally (P0) + notes Space (P0, parallel worktree)
+**2A (main folder):**
+- `models/train_fraud.py`: LightGBM on log(Amount), V1–V28, hour-of-day; class weights;
+  isotonic calibration on validation; threshold on validation at 0.1% FPR; save model, ONNX,
+  feature percentiles to `models/artifacts/`.
+- `models/evaluate_fraud.py` → `eval/results/fraud_scorecard.md`: PR-AUC, recall at 0.1% FPR,
+  precision at threshold, alerts per 10k — for rules-only / model-only / combined, on the replay slice.
+- `stream/replayer.py`: Parquet → Kafka at event-time pace ÷ `SPEED`; loops with a new
+  `replay_run_id`; heartbeat to `ops-heartbeat`.
+- `stream/spark_fraud.py`: `local[2]`, `ProcessingTime("2 seconds")`, checkpoint dir from env,
+  `maxOffsetsPerTrigger`; rules `HIGH_AMOUNT` (above train 99.9th pct), `BURST` (≥ N txns in a
+  60 s event-time window), `MODEL_HIGH`; pandas-UDF scoring + top-3 SHAP drivers worded via
+  `explain/feature_notes.yaml`; evidence JSON with IDs; write `alerts` keyed by `event_id`.
+- Tests: replayer pacing, rules, evidence shape, **no label fields**. `make run-fraud-local`.
+
+**2B (worktree `../p3-notes`, branch `v3-notes`):**
+- `notes/faithfulness.py` → `{grounded, issues[]}` per section 3 rule 5, plus banned phrases. Thorough tests.
+- `notes_space/app.py` (Gradio, `import spaces`, `@spaces.GPU(duration=60)`): input = evidence JSON
+  only; fixed template **Summary (≤ 40 words) / Red flags with [E#] / What's unknown /
+  Recommended next step**; ungated open model (Qwen3-8B or Qwen2.5-7B-Instruct), temperature 0.2,
+  max 350 tokens, pinned revision; `requirements.txt`, README front-matter.
+- `eval/notes_golden.jsonl` (10 fraud cases from fixtures, with must-mention / must-not-say),
+  `eval/run_notes_eval.py` (gradio_client; I run it).
+
+- **Gate:** locally, alerts flow `card-txns` → `alerts` with 3 drivers each; model beats rules on
+  PR-AUC; the notes Space returns a note for a sample case.
+- **Cut line:** SHAP too slow → compute drivers only for rows at or above the threshold.
+
+### Block 3 · Cloud wiring + console v1 (P0)
+- `infra/aiven/README.md` (topics already exist; document them).
+- `infra/gcp/create_vm.sh` (the gcloud command, for rebuilds), `infra/gcp/bootstrap.sh`
+  (Ubuntu 22.04 x86_64: Java 17, uv, 4 GB swap, clone branch v3, `/data/checkpoints`,
+  `/etc/p3.env` mode 600, idempotent), systemd units `p3-replayer`, `p3-spark-fraud`
+  (3 GB cap per Spark job, replayer 512 MB, restart on failure).
+- `space/`: FastAPI on 7860, Dockerfile, HF front-matter (`sdk: docker`, `app_port: 7860`);
+  background consumer on `alerts` + `ops-heartbeat` → idempotent upsert into Postgres; routes
+  `/`, `/api/cases`, `/api/cases/{id}`, `/api/health`, SSE for new cases; static black-and-white UI,
+  lane badges. `scripts/deploy_space.sh`.
+- Tests with fakes (no Kafka/Postgres).
+- **Gate (mine, on my phone):** fraud cases arrive on the Space; health dot green, heartbeat < 30 s.
+
+### Block 4 · Case page + live notes (P0)
+- Case page: evidence card (score, rules, drivers, raw fields with evidence IDs); dispositions
+  close / escalate / draft SAR per `session_id` cookie, never shared.
+- "Generate case notes": **browser** calls `fincrime-notes` via `@gradio/client` (jsDelivr) with
+  the evidence JSON from `/api/cases/{id}`; POST the note to `/api/notes/check` (faithfulness);
+  show ✓ grounded or ⚠ with the claim highlighted; one automatic retry listing bad claims.
+- Caps: 5 notes per session, 200/hour global (Postgres). On Space error: "Notes unavailable right
+  now; the evidence above is complete." Store notes + check results.
+- **Gate:** 10/10 golden fraud notes grounded; notes work from my phone in incognito.
+
+### Block 5 · AML lane (P1)
+- `models/train_aml.py` (LightGBM on Elliptic + graph features, steps 1–34, unknown excluded),
+  `models/evaluate_aml.py` → `eval/results/aml_scorecard.md` incl. per-step recall for 35–49
+  (show the known late-period drop, don't hide it).
+- Replayer second source: one time step per 60 s to `chain-txns`, shuffled within a step (say so on the page).
+- `stream/spark_aml.py`: score + rules `NEAR_ILLICIT` (≤ 2 hops), `FAN_OUT`, `FAN_IN`; evidence
+  includes the 2-hop subgraph (≤ 50 nodes) with labels as known at that step; unit `p3-spark-aml`.
+- Console: AML badge, `space/static/graph.js` (no heavy framework), truncated hashes.
+- 5 AML golden cases.
+- **Gate:** AML cases next to fraud cases with a working graph; 5/5 AML notes grounded.
+- **Cut line:** stuck → stop the AML unit and ship without it.
+
+### Block 6 · Soak review + evaluation (P1)
+- Runs after I've left the pipeline running for a few hours. I bring you anything the soak review found; fix that first.
+- `eval/evaluator.py` (unit `p3-evaluator`): rolling precision/recall per lane into Postgres;
+  console scoreboard rules / model / combined.
+- `make eval` regenerates fraud, AML, notes scorecards + `eval/results/pipeline.md`
+  (msgs/s, end-to-end p50/p95 produce → case insert, lag).
+- **Gate:** soak clean (or fixed), Spark restart without duplicate alerts, scorecards committed.
+
+### Block 7 · Hardening (P1)
+- Warm-up screen until Kafka + Postgres checks pass; "Stream paused" banner when the heartbeat is
+  older than 30 s (queue, dispositions and notes keep working from Postgres); IP rate limit on
+  `/api/*`, request size caps, CSP header; health panel (broker, lag per topic, batch duration,
+  replay position, throughput vs Aiven cap). Run the `security-reviewer` subagent; fix findings.
+- **Gate:** stopping the replayer shows the banner within 30 s; no open high findings.
+
+### Block 8 · Docs (P1)
+- README (pitch, live link, 60-second path, data + licences, architecture, run locally, hosting and
+  why, evaluation, limits and controls, troubleshooting), `docs/runbook.md` (heartbeat stale, lag
+  growing, Spark OOM, Aiven powered off, notes Space down: symptom / check / fix),
+  `docs/integration-guide.md` (contracts; how a bank plugs in its own stream), ADRs 0001 real data
+  only, 0002 hosting split, 0003 labels never used as rules, 0004 browser-side ZeroGPU + faithfulness
+  check. Changelog. CI green.
+- **Gate:** CI green on `v3`; no README placeholders except the video link.
+
+### Block 9 · Release decision (mine)
+I run the 60-second path on my phone, then decide whether to move `main` to v3 (steps in `BUILD.md`).
+Never touch `main` or `Kafka-and-Spark-upgrade` yourself.
+
+**Later (out of scope now):** GitHub Pages recorded replay, Elliptic++ wallets, drift panel, CPU
+fallback model for notes, full 20 + 10 golden set, "break something" drill, video, blog posts.
+
+## 8. Status
+
+Update this table at the end of every block (same commit).
+
+| Block | State | Notes |
+| --- | --- | --- |
+| 🧑 Accounts + tools | done | Google Cloud VM `p3-workers`; Aiven Kafka (SASL, 5 topics) + Postgres; Kaggle token; HF Spaces `fincrime-console` + `fincrime-notes`, repos `fincrime-data` + `fincrime-models`, token; Mac tools (uv, Java 17, Docker, pre-commit); `v3` pushed |
+| 0 | not started | |
+| 1 | not started | |
+| 2A | not started | |
+| 2B | not started | |
+| 3 | not started | |
+| 4 | not started | |
+| 5 | not started | |
+| 6 | not started | |
+| 7 | not started | |
+| 8 | not started | |
+| 9 | — | my decision |
+
+## 9. Decisions log
+
+Short entries, newest last. Turn the important ones into ADRs in Block 8.
+
+- v3 is a fresh orphan branch from `ce-portfolio-template`; v2 stays on `main` until release (resume links the repo).
+- Real public datasets only (ULB, Elliptic); synthetic PaySim / IBM AML and IEEE-CIS hosting are out.
+- Hosting: Aiven free Kafka + Postgres, Google Cloud `e2-standard-2` for workers (Oracle dropped: capacity, ARM, account risk), HF Spaces for console and notes.
+- Aiven auth: SASL/SCRAM over SSL with the CA file (not client certificates).
+- Case notes generated live; browser calls ZeroGPU so GPU time counts against the visitor; deterministic faithfulness check.
+- Databricks Free Edition only for optional offline training, never streaming.

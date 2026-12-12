@@ -2,7 +2,7 @@
 
 Upgrade of `hpk369/bank-platform`: real public datasets (ULB card fraud, Elliptic / Elliptic++ AML) replayed through real Kafka (Aiven free) and Spark Structured Streaming (Google Cloud `e2-standard-2` VM in Toronto), with an analyst console on Hugging Face and live LLM case notes.
 
-Plans live in the Obsidian vault: `Agents/Fraud and AML Streaming Platform/` → **P3 00 - Plan Index**.
+Build brief for Claude Code: **`docs/BUILD-PLAN.md`** (blocks, gates, status). My own notes live in the Obsidian vault: `Agents/Fraud and AML Streaming Platform/` → **P3 00 - Plan Index**.
 
 Status: **planned**. This `v3` branch starts from `ce-portfolio-template`; nothing below exists yet.
 

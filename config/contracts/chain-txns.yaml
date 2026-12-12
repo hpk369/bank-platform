@@ -1,0 +1,13 @@
+# Message on topic chain-txns. Produced by stream/replayer.py from Elliptic time steps 35-49.
+# Features are joined in Spark from Parquet by event_id to keep messages small.
+# Labels never appear here (BUILD-PLAN section 3, rule 1).
+topic: chain-txns
+key: event_id
+format: json
+dataset: elliptic
+fields:
+  - {name: event_id, type: string, required: true, description: "Elliptic txId"}
+  - {name: time_step, type: int, required: true, description: "Elliptic time step (35-49 in replay)"}
+  - {name: replay_run_id, type: string, required: true, description: "New ID each time the replay loops"}
+  - {name: dataset, type: string, required: true, const: elliptic}
+forbidden_fields: [class, label, illicit, licit, is_illicit, target, y]

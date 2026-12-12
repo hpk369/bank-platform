@@ -1,0 +1,30 @@
+{
+  "id": "CL-20261212-1249-3a96",
+  "timestamp": "2026-12-12T12:49:43Z",
+  "type": "added",
+  "summary": "Block 0 skeleton: uv project on Python 3.12, config constants and topic contracts, one Kafka client config builder (plaintext / SASL / cert for confluent-kafka and Spark), and a local Kafka + Postgres stack",
+  "reason": "Every later block needs one tested way to reach Kafka, locally or on Aiven, from both clients, and a local stack that mirrors Aiven's 5 topics so work doesn't wait on cloud services; the contracts fix message shapes and block label fields from the start.",
+  "issue": null,
+  "adr": null,
+  "branch": "v3",
+  "base_commit": "14437a4",
+  "author": "Claude",
+  "files": [
+    ".env.example",
+    ".python-version",
+    "Makefile",
+    "config/constants.yaml",
+    "config/contracts/alerts.yaml",
+    "config/contracts/card-txns.yaml",
+    "config/contracts/chain-txns.yaml",
+    "docker-compose.dev.yml",
+    "docs/BUILD-PLAN.md",
+    "pyproject.toml",
+    "stream/__init__.py",
+    "stream/common/__init__.py",
+    "stream/common/kafka_conf.py",
+    "tests/test_config.py",
+    "tests/test_kafka_conf.py",
+    "uv.lock"
+  ]
+}

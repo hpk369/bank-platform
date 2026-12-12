@@ -254,7 +254,7 @@ Update this table at the end of every block (same commit).
 | Block | State | Notes |
 | --- | --- | --- |
 | 🧑 Accounts + tools | done | Google Cloud VM `p3-workers`; Aiven Kafka (SASL, 5 topics) + Postgres; Kaggle token; HF Spaces `fincrime-console` + `fincrime-notes`, repos `fincrime-data` + `fincrime-models`, token; Mac tools (uv, Java 17, Docker, pre-commit); `v3` pushed |
-| 0 | not started | |
+| 0 | done (awaiting your gate run) | `pyproject.toml` + `uv.lock` (Python 3.12), `config/` constants + 3 contracts, `stream/common/kafka_conf.py` (plaintext/sasl/cert × confluent/spark), `.env.example`, `docker-compose.dev.yml` (apache/kafka 3.9.0 KRaft + postgres 16, 5 topics × 2 partitions), `Makefile`. 61 tests pass, ruff + mypy clean. `make dev-up` and a local produce/consume round-trip verified in the cloud session |
 | 1 | not started | |
 | 2A | not started | |
 | 2B | not started | |
@@ -276,3 +276,9 @@ Short entries, newest last. Turn the important ones into ADRs in Block 8.
 - Aiven auth: SASL/SCRAM over SSL with the CA file (not client certificates).
 - Case notes generated live; browser calls ZeroGPU so GPU time counts against the visitor; deterministic faithfulness check.
 - Databricks Free Edition only for optional offline training, never streaming.
+- Block 0: messages are UTF-8 JSON; replay default 100 msg/s (a ~700-byte card message at 150 msg/s is close to the 125 KiB/s inbound cap).
+- Block 0: `KAFKA_AUTH=cert` kept, with new names `KAFKA_CLIENT_CERT_PATH` / `KAFKA_CLIENT_KEY_PATH`; Spark needs both to point at one combined PEM (Java PEM keystore). Spark needs `KAFKA_CA_PEM_PATH`; inline `KAFKA_CA_PEM` is confluent-kafka only.
+- Block 0: `KAFKA_AUTH` defaults to `plaintext` when unset (local dev); config errors name variables, never values.
+- Block 0: local Kafka has topic auto-create off and a `kafka-init` step that creates the same 5 topics × 2 partitions as Aiven.
+- Block 0: contracts list `forbidden_fields` (label names); `tests/test_config.py` fails if a contract field matches one.
+- Block 0: template tooling (`.claude/`, `tests/test_changelog*.py`) is excluded from ruff and mypy; it keeps its own unittest job in CI.

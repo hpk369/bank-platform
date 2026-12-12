@@ -1,0 +1,16 @@
+# Message on topic alerts. Produced by stream/spark_fraud.py and stream/spark_aml.py.
+# Consumed by the console Space and upserted into Postgres by event_id.
+topic: alerts
+key: event_id
+format: json
+fields:
+  - {name: event_id, type: string, required: true, description: "Source event ID; the idempotency key"}
+  - {name: lane, type: string, required: true, enum: [fraud, aml]}
+  - {name: score, type: double, required: true, description: "Calibrated model score, 0-1"}
+  - {name: threshold, type: double, required: true, description: "Model threshold in force when scored"}
+  - {name: rules, type: "array<string>", required: true, description: "Rule names that fired, e.g. HIGH_AMOUNT, BURST, MODEL_HIGH"}
+  - {name: drivers, type: "array<object>", required: true, length: 3, description: "Top 3 SHAP drivers, worded via explain/feature_notes.yaml"}
+  - {name: evidence, type: object, required: true, description: "Evidence JSON; every item has an ID E1..En"}
+  - {name: produced_at, type: timestamp, required: true, description: "When the replayer produced the source event"}
+  - {name: scored_at, type: timestamp, required: true, description: "When Spark scored it"}
+forbidden_fields: [class, label, is_fraud, illicit, is_illicit, target, y]

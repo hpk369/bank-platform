@@ -1,0 +1,15 @@
+# Message on topic card-txns. Produced by stream/replayer.py from the ULB replay slice.
+# Labels never appear here (BUILD-PLAN section 3, rule 1).
+topic: card-txns
+key: event_id
+format: json
+dataset: ulb-ccfraud
+fields:
+  - {name: event_id, type: string, required: true, description: "Stable row ID in the ULB replay slice"}
+  - {name: event_time, type: timestamp, required: true, description: "Replay clock time (ISO 8601, UTC)"}
+  - {name: source_time_s, type: double, required: true, description: "Original ULB Time column, seconds from the first transaction"}
+  - {name: amount, type: double, required: true, description: "Original ULB Amount"}
+  - {name: v1..v28, type: double, required: true, description: "ULB PCA components V1-V28 (anonymised; describe only relatively)"}
+  - {name: replay_run_id, type: string, required: true, description: "New ID each time the replay loops"}
+  - {name: dataset, type: string, required: true, const: ulb-ccfraud}
+forbidden_fields: [class, label, is_fraud, fraud, target, y]

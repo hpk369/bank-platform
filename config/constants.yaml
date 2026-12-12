@@ -1,0 +1,39 @@
+# Shared constants for every job. Numbers marked "placeholder" are set from
+# measured data in later blocks (thresholds in Block 2A, AML in Block 5).
+
+topics:
+  card_txns: card-txns
+  chain_txns: chain-txns
+  alerts: alerts
+  case_events: case-events
+  ops_heartbeat: ops-heartbeat
+
+kafka:
+  partitions_per_topic: 2 # Aiven free tier: max 5 topics x 2 partitions
+  message_format: json # UTF-8 JSON, one object per message
+
+replay:
+  speed: 1.0 # event-time pace divided by this; placeholder
+  max_msgs_per_s: 100 # stays inside the Aiven free-tier cap with headroom
+  heartbeat_interval_s: 10
+  aml_seconds_per_time_step: 60
+
+spark:
+  master: "local[2]"
+  trigger_interval: "2 seconds"
+  max_offsets_per_trigger: 500 # placeholder
+
+thresholds:
+  fraud:
+    model_score: null # placeholder: set on validation at 0.1% FPR (Block 2A)
+    high_amount: null # placeholder: train 99.9th percentile of Amount (Block 2A)
+    burst_count: 3 # placeholder: >= N txns in a 60 s event-time window
+    burst_window_s: 60
+  aml:
+    model_score: null # placeholder (Block 5)
+    near_illicit_max_hops: 2
+    fan_out_min: null # placeholder (Block 5)
+    fan_in_min: null # placeholder (Block 5)
+
+ops:
+  heartbeat_stale_s: 30

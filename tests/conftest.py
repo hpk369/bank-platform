@@ -39,3 +39,24 @@ def prepared(tmp_path: Path) -> Prepared:
     prepare_ulb(ULB_CSV, out, labels)
     prepare_elliptic(ELLIPTIC_RAW, out, labels)
     return Prepared(out, labels)
+
+
+@dataclass
+class TrainedFraud:
+    out: Path
+    labels: Path
+    model: Path
+
+
+@pytest.fixture(scope="session")
+def trained_fraud(tmp_path_factory: pytest.TempPathFactory) -> TrainedFraud:
+    """Synthetic ULB data, prepared and trained once per test session."""
+    from models.train_fraud import train
+    from tests.synthetic import make_ulb_csv
+
+    root = tmp_path_factory.mktemp("fraud")
+    csv = make_ulb_csv(root / "raw" / "creditcard.csv")
+    out, labels, model = root / "out", root / "labels", root / "model"
+    prepare_ulb(csv, out, labels)
+    train(out, labels, model, params={"learning_rate": 0.1})
+    return TrainedFraud(out, labels, model)

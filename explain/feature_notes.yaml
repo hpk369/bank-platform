@@ -1,0 +1,32 @@
+# How each fraud-model feature is worded in drivers and evidence.
+# V1-V28 are anonymised PCA components: describe them only relative to legitimate training
+# transactions, never with an invented meaning (BUILD-PLAN section 3, rule 3).
+# {value} and {relative} are filled in by stream/fraud_scoring.py with fixed formatting, so
+# the same numbers appear in the evidence JSON that case notes must quote from.
+
+features:
+  log_amount:
+    label: Amount
+    quantiles_of: amount # describe the original amount, not its logarithm
+    template: "Amount {value}, {relative} legitimate transactions in training"
+  hour_of_day:
+    label: Hour on the dataset clock
+    template: "Hour {value} on the dataset clock (hours since the first transaction in the dataset, modulo 24; not local time)"
+  pca:
+    label: "V{n} (anonymised PCA component)"
+    template: "V{n} = {value}, {relative} legitimate transactions in training"
+
+relative:
+  higher: "higher than {pct}% of"
+  lower: "lower than {pct}% of"
+
+direction:
+  raises: "pushes the score up"
+  lowers: "pushes the score down"
+
+rules:
+  MODEL_HIGH: "Model score {score} is at or above the threshold {threshold}"
+  HIGH_AMOUNT: "Amount {amount} is above the 99.9th percentile of training amounts ({cut})"
+  REPEAT_AMOUNT: "The same amount {amount} appeared {count} times within {window} seconds of dataset time (the rule fires at {min_count})"
+
+dataset: "ULB credit-card fraud dataset: real European card transactions from September 2013, replayed; V1-V28 are anonymised PCA components with no published meaning"

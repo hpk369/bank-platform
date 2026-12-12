@@ -1,0 +1,17 @@
+# Message on topic ops-heartbeat. Produced by stream/replayer.py every heartbeat_interval_s,
+# also while idle. The console shows "Stream paused" when the newest one is older than 30 s.
+topic: ops-heartbeat
+key: source
+format: json
+fields:
+  - {name: source, type: string, required: true, description: "Producer name, e.g. replayer-fraud"}
+  - {name: lane, type: string, required: true, enum: [fraud, aml]}
+  - {name: replay_run_id, type: string, required: true}
+  - {name: position, type: int, required: true, description: "Rows sent in this run"}
+  - {name: total, type: int, required: true, description: "Rows in the replay file"}
+  - {name: sent_total, type: int, required: true, description: "Rows sent since the process started"}
+  - {name: msgs_per_s, type: double, required: true, description: "Send rate since the previous heartbeat"}
+  - {name: last_event_time, type: timestamp, required: false, description: "event_time of the last row sent"}
+  - {name: speed, type: double, required: true}
+  - {name: sent_at, type: timestamp, required: true}
+forbidden_fields: [class, label, is_fraud, illicit, is_illicit, target, y]

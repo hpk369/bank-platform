@@ -52,6 +52,9 @@ models/artifacts/
 *.onnx
 *.txt.model
 
+# Local run logs
+logs/
+
 # Spark streaming state
 checkpoints/
 spark-warehouse/

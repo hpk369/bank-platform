@@ -1,8 +1,11 @@
 # Local development shortcuts. Run `make help` for the list.
 COMPOSE := docker compose -f docker-compose.dev.yml
+LOCAL_KAFKA := KAFKA_BOOTSTRAP=localhost:9092 KAFKA_AUTH=plaintext
+SPEED ?= 20
 
 .PHONY: help install test lint dev-up dev-down dev-reset dev-topics dev-logs \
-	data-download data-verify data-prepare data-check data-publish
+	data-download data-verify data-prepare data-check data-publish \
+	train-fraud eval-fraud run-fraud-local tail-alerts
 
 help:
 	@echo "install    uv sync (Python 3.12 + all deps)"
@@ -18,6 +21,10 @@ help:
 	@echo "data-prepare   build data/out/*.parquet (no labels) and labels/*.parquet"
 	@echo "data-check     PASS/FAIL against the published counts and the no-labels rule"
 	@echo "data-publish   upload prepared files to the private HF dataset repo (needs .env)"
+	@echo "train-fraud    train the fraud model into models/artifacts/"
+	@echo "eval-fraud     write eval/results/fraud_scorecard.md (rules / model / combined)"
+	@echo "run-fraud-local  replayer (SPEED=$(SPEED)) + Spark fraud job against the local stack (Java 17)"
+	@echo "tail-alerts    read 20 alerts from local Kafka and check each (3 drivers, no labels)"
 
 install:
 	uv sync
@@ -61,3 +68,20 @@ data-check:
 
 data-publish:
 	uv run --env-file .env python scripts/publish_data.py
+
+train-fraud:
+	uv run python -m models.train_fraud
+
+eval-fraud:
+	uv run python -m models.evaluate_fraud
+
+# Replayer in the background (log in logs/replayer.log), Spark in the foreground; Ctrl-C stops both.
+run-fraud-local:
+	@test -f models/artifacts/fraud_meta.json || { echo "No model yet: run make train-fraud"; exit 1; }
+	@mkdir -p logs
+	$(LOCAL_KAFKA) uv run python -m stream.replayer --speed $(SPEED) > logs/replayer.log 2>&1 & \
+	  pid=$$!; trap 'kill $$pid 2>/dev/null' EXIT INT TERM; \
+	  $(LOCAL_KAFKA) uv run python -m stream.spark_fraud --starting-offsets earliest --checkpoint checkpoints/fraud-local
+
+tail-alerts:
+	$(LOCAL_KAFKA) uv run python -m stream.tail_alerts --count 20 --from-beginning

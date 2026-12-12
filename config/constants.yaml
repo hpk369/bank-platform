@@ -32,13 +32,19 @@ spark:
   master: "local[2]"
   trigger_interval: "2 seconds"
   max_offsets_per_trigger: 500 # placeholder
+  shuffle_partitions: 2 # matches the topic partitions; Spark's default of 200 wastes a 2-vCPU VM
+  watermark: "2 minutes"
+  driver_memory: "2g" # Mac limit; the VM caps each Spark job at 3 GB (Block 3)
 
 thresholds:
   fraud:
-    model_score: null # placeholder: set on validation at 0.1% FPR (Block 2A)
-    high_amount: null # placeholder: train 99.9th percentile of Amount (Block 2A)
-    burst_count: 3 # placeholder: >= N txns in a 60 s event-time window
-    burst_window_s: 60
+    # The fitted values (model threshold, HIGH_AMOUNT cut, REPEAT_AMOUNT count) are chosen by
+    # models/train_fraud.py and saved in the model bundle (fraud_meta.json), not here.
+    target_fpr: 0.001 # model threshold: 0.1% false-positive rate on validation
+    high_amount_quantile: 0.999 # HIGH_AMOUNT: above this quantile of training amounts
+    repeat_window_s: 60 # REPEAT_AMOUNT: same amount (to the cent) within this event-time window
+    repeat_min_count_candidates: [3, 4, 5, 6, 8, 10] # smallest one within the FPR budget wins
+    repeat_max_fire_rate: 0.001 # on validation, share of all transactions
   aml:
     model_score: null # placeholder (Block 5)
     near_illicit_max_hops: 2

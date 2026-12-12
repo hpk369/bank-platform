@@ -177,8 +177,9 @@ scoreboard panel. Never cut the faithfulness check or the labels rule.
 - `eval/notes_golden.jsonl` (10 fraud cases from fixtures, with must-mention / must-not-say),
   `eval/run_notes_eval.py` (gradio_client; I run it).
 
-- **Gate:** locally, alerts flow `card-txns` → `alerts` with 3 drivers each; model beats rules on
-  PR-AUC; the notes Space returns a note for a sample case.
+- **Gate:** model beats rules on PR-AUC (`fraud_scorecard.md` committed); the notes Space returns a
+  note for a sample case. (The alerts-flow check moved to the Block 3 gate on the VM; Claude rehearsed
+  `card-txns` → `alerts` on local Kafka in the cloud session.)
 - **Cut line:** SHAP too slow → compute drivers only for rows at or above the threshold.
 
 ### Block 3 · Cloud wiring + console v1 (P0)
@@ -192,7 +193,8 @@ scoreboard panel. Never cut the faithfulness check or the labels rule.
   `/`, `/api/cases`, `/api/cases/{id}`, `/api/health`, SSE for new cases; static black-and-white UI,
   lane badges. `scripts/deploy_space.sh`.
 - Tests with fakes (no Kafka/Postgres).
-- **Gate (mine, on my phone):** fraud cases arrive on the Space; health dot green, heartbeat < 30 s.
+- **Gate (mine, on my phone):** on the VM, alerts flow `card-txns` → `alerts` with 3 drivers each
+  (`tail-alerts` PASS against Aiven); fraud cases arrive on the Space; health dot green, heartbeat < 30 s.
 
 ### Block 4 · Case page + live notes (P0)
 - Case page: evidence card (score, rules, drivers, raw fields with evidence IDs); dispositions
@@ -303,4 +305,5 @@ Short entries, newest last. Turn the important ones into ADRs in Block 8.
 - Block 2B: the Space sees only each evidence item's `id` and `text` plus `case_id` and `lane`; input is validated (version 1, ≤ 60 items, ≤ 400 chars each, ≤ 20 KB) and anything else is rejected. Open risk for Block 7: anyone can call the Space API with made-up "evidence" text, so it can still be used as a general LLM within those caps. Option: the console signs evidence (HMAC) and the Space verifies it.
 - Block 2B: faithfulness numbers are compared as decimals (0.930 = 0.93, 0.93 ≠ 0.934) and signs must match; a hyphen inside "3-5" is not a minus sign. Identifiers with a digit (V14, ulb-…, hash prefixes) must appear in the evidence; 16+ hex characters is an untruncated hash. Rule names in a note must have fired. Banned: fraudulent, fraudster, "is fraud", commit*, criminal, crime, guilty, launder*, stolen, thief, scam, perpetrator, confirmed, proven, definitely. "Recommended next step" may not contain numbers (the prompt says so; the checker treats any number not in evidence as an issue).
 - Block 2B: the retry sends the checker's issues (code, claim, detail) back to the Space once; the eval runner does the same as the console will.
+- Block 2 gate: the local Spark run on the Mac is dropped (Mac setup cost: libomp, stale `SPARK_HOME`, Java); the alerts-flow check moves to the Block 3 gate on the VM against Aiven. Train/eval and the notes Space stay in Block 2. Open for Block 3: how the model reaches the VM (retrain there from the private HF dataset, or upload `models/artifacts/` to `HF_MODEL_REPO`).
 - Block 2B: golden cases are picked without labels (2 REPEAT_AMOUNT, 2 HIGH_AMOUNT, 2 multi-rule, then highest scores) and carry must-mention (score, amount), must-cite (fired rules' evidence IDs) and must-not-say lists.

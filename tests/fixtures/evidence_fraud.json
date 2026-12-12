@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "case_id": "ulb-201457",
+  "lane": "fraud",
+  "dataset": "ulb-ccfraud",
+  "items": [
+    {"id": "E1", "kind": "score", "text": "Model score 0.934 against a threshold of 0.412", "data": {"score": "0.934", "threshold": "0.412"}},
+    {"id": "E2", "kind": "rule", "text": "Model score 0.934 is at or above the threshold 0.412", "data": {"rule": "MODEL_HIGH"}},
+    {"id": "E3", "kind": "rule", "text": "Amount 2125.87 is above the 99.9th percentile of training amounts (1017.97)", "data": {"rule": "HIGH_AMOUNT"}},
+    {"id": "E4", "kind": "driver", "text": "V14 = -9.32, lower than 99.9% of legitimate transactions in training; pushes the score up", "data": {"feature": "v14", "direction": "raises"}},
+    {"id": "E5", "kind": "driver", "text": "Amount 2125.87, higher than 99.8% of legitimate transactions in training; pushes the score up", "data": {"feature": "log_amount", "direction": "raises"}},
+    {"id": "E6", "kind": "driver", "text": "V4 = 4.51, higher than 99.5% of legitimate transactions in training; pushes the score up", "data": {"feature": "v4", "direction": "raises"}},
+    {"id": "E7", "kind": "field", "text": "Amount 2125.87", "data": {"field": "amount"}},
+    {"id": "E8", "kind": "field", "text": "Dataset time 152034 seconds after the first transaction in the dataset", "data": {"field": "source_time_s"}},
+    {"id": "E9", "kind": "context", "text": "ULB credit-card fraud dataset: real European card transactions from September 2013, replayed; V1-V28 are anonymised PCA components with no published meaning", "data": {}}
+  ]
+}

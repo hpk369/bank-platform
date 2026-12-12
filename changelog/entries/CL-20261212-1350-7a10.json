@@ -1,0 +1,32 @@
+{
+  "id": "CL-20261212-1350-7a10",
+  "timestamp": "2026-12-12T13:50:43Z",
+  "type": "added",
+  "summary": "Block 2B case notes: deterministic faithfulness checker (template, [E#] citations, exact numbers and IDs, fired rules only, banned accusatory phrases), ZeroGPU Gradio notes Space with a pinned open model and evidence-only input, golden-case builder from real replay alerts, and a notes eval runner with one retry",
+  "reason": "Live LLM notes are only trustworthy if every number, ID and red flag is checked against the case's evidence, and the golden set must use real cases chosen without labels.",
+  "issue": null,
+  "adr": null,
+  "branch": "v3-notes",
+  "base_commit": "f7181f4",
+  "author": "Claude",
+  "files": [
+    ".env.example",
+    "Makefile",
+    "docs/BUILD-PLAN.md",
+    "eval/make_notes_golden.py",
+    "eval/run_notes_eval.py",
+    "notes/__init__.py",
+    "notes/faithfulness.py",
+    "notes_space/README.md",
+    "notes_space/app.py",
+    "notes_space/prompt.md",
+    "notes_space/prompt.py",
+    "notes_space/requirements.txt",
+    "pyproject.toml",
+    "tests/fixtures/evidence_fraud.json",
+    "tests/test_faithfulness.py",
+    "tests/test_notes_eval.py",
+    "tests/test_notes_space.py",
+    "uv.lock"
+  ]
+}

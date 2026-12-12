@@ -5,7 +5,8 @@ SPEED ?= 20
 
 .PHONY: help install test lint dev-up dev-down dev-reset dev-topics dev-logs \
 	data-download data-verify data-prepare data-check data-publish \
-	train-fraud eval-fraud run-fraud-local tail-alerts
+	train-fraud eval-fraud run-fraud-local tail-alerts \
+	notes-golden notes-sample notes-eval deploy-notes-space
 
 help:
 	@echo "install    uv sync (Python 3.12 + all deps)"
@@ -25,6 +26,10 @@ help:
 	@echo "eval-fraud     write eval/results/fraud_scorecard.md (rules / model / combined)"
 	@echo "run-fraud-local  replayer (SPEED=$(SPEED)) + Spark fraud job against the local stack (Java 17)"
 	@echo "tail-alerts    read 20 alerts from local Kafka and check each (3 drivers, no labels)"
+	@echo "notes-golden   build eval/notes_golden.jsonl: 10 real replay cases (after train-fraud)"
+	@echo "deploy-notes-space  upload notes_space/ to the HF Space NOTES_SPACE_ID (needs .env)"
+	@echo "notes-sample   one note for tests/fixtures/evidence_fraud.json from the Space, checked"
+	@echo "notes-eval     golden cases through the Space -> eval/results/notes_scorecard.md"
 
 install:
 	uv sync
@@ -85,3 +90,15 @@ run-fraud-local:
 
 tail-alerts:
 	$(LOCAL_KAFKA) uv run python -m stream.tail_alerts --count 20 --from-beginning
+
+notes-golden:
+	uv run python -m eval.make_notes_golden
+
+deploy-notes-space:
+	uv run --env-file .env sh -c 'hf upload "$$NOTES_SPACE_ID" notes_space . --repo-type space --commit-message "Deploy notes Space from bank-platform v3"'
+
+notes-sample:
+	uv run --env-file .env python -m eval.run_notes_eval --evidence tests/fixtures/evidence_fraud.json
+
+notes-eval:
+	uv run --env-file .env python -m eval.run_notes_eval

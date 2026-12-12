@@ -12,6 +12,16 @@ kafka:
   partitions_per_topic: 2 # Aiven free tier: max 5 topics x 2 partitions
   message_format: json # UTF-8 JSON, one object per message
 
+splits:
+  # Fixed so nothing leaks (BUILD-PLAN section 6). Only the replay slice is streamed.
+  ulb:
+    sort_by: Time
+    train_frac: 0.7 # first 70% by Time
+    valid_frac: 0.1 # next 10%; the last 20% is replay/test
+  elliptic:
+    train_steps: [1, 34] # inclusive
+    replay_steps: [35, 49] # inclusive; split of the original Elliptic paper
+
 replay:
   speed: 1.0 # event-time pace divided by this; placeholder
   max_msgs_per_s: 100 # stays inside the Aiven free-tier cap with headroom

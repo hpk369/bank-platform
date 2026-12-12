@@ -34,7 +34,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["stream"]
+packages = ["stream", "data"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -55,5 +55,5 @@ strict = true
 exclude = ["^\\.claude/", "^build/", "^\\.venv/", "^tests/test_changelog.*\\.py$"]
 
 [[tool.mypy.overrides]]
-module = ["confluent_kafka.*", "pyspark.*", "lightgbm.*", "shap.*", "kaggle.*"]
+module = ["confluent_kafka.*", "pyspark.*", "lightgbm.*", "shap.*", "kaggle.*", "pandas.*"]
 ignore_missing_imports = true

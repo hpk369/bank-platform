@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fincrime console</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>fincrime console</h1>
+    <div id="health" class="health" role="status" aria-live="polite">
+      <span id="health-dot" class="dot dot-unknown" aria-hidden="true"></span>
+      <span id="health-text">Checking…</span>
+    </div>
+  </header>
+  <p class="notice">
+    Real public data (ULB credit-card fraud dataset), replayed with its original timing.
+    No real customers are affected. A case means a transaction was <em>flagged</em> by rules or
+    the model, not that anyone did anything wrong.
+  </p>
+  <main>
+    <section aria-labelledby="queue-title">
+      <h2 id="queue-title">Case queue <span id="queue-count" class="muted"></span></h2>
+      <table id="queue">
+        <thead>
+          <tr><th>Lane</th><th>Case</th><th>Score</th><th>Rules</th><th>Top driver</th><th>Scored</th></tr>
+        </thead>
+        <tbody id="queue-body"></tbody>
+      </table>
+      <p id="queue-empty" class="muted" hidden>No cases yet. They appear here as the stream flags transactions.</p>
+    </section>
+    <section id="case" aria-labelledby="case-title" hidden>
+      <h2 id="case-title">Case</h2>
+      <dl id="case-meta"></dl>
+      <h3>Evidence</h3>
+      <ol id="case-evidence" class="evidence"></ol>
+    </section>
+  </main>
+</body>
+</html>

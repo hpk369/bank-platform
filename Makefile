@@ -6,7 +6,8 @@ SPEED ?= 20
 .PHONY: help install test lint dev-up dev-down dev-reset dev-topics dev-logs \
 	data-download data-verify data-prepare data-check data-publish \
 	train-fraud eval-fraud run-fraud-local tail-alerts \
-	notes-golden notes-sample notes-eval deploy-notes-space
+	notes-golden notes-sample notes-eval deploy-notes-space \
+	publish-model console-local deploy-console
 
 help:
 	@echo "install    uv sync (Python 3.12 + all deps)"
@@ -30,6 +31,9 @@ help:
 	@echo "deploy-notes-space  upload notes_space/ to the HF Space NOTES_SPACE_ID (needs .env)"
 	@echo "notes-sample   one note for tests/fixtures/evidence_fraud.json from the Space, checked"
 	@echo "notes-eval     golden cases through the Space -> eval/results/notes_scorecard.md"
+	@echo "publish-model  upload models/artifacts to the private HF model repo (needs .env)"
+	@echo "console-local  run the console on :7860 against the local stack (make dev-up first)"
+	@echo "deploy-console upload the console to the HF Space CONSOLE_SPACE_ID (needs .env)"
 
 install:
 	uv sync
@@ -102,3 +106,13 @@ notes-sample:
 
 notes-eval:
 	uv run --env-file .env python -m eval.run_notes_eval
+
+publish-model:
+	uv run --env-file .env python scripts/publish_model.py
+
+console-local:
+	$(LOCAL_KAFKA) DATABASE_URL=postgresql://p3:p3-local-only@localhost:5432/p3 \
+		uv run uvicorn space.app:app --port 7860
+
+deploy-console:
+	uv run --env-file .env bash scripts/deploy_space.sh

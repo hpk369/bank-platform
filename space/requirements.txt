@@ -1,0 +1,7 @@
+# Console Space runtime only (pins match uv.lock). The Space never needs Spark, LightGBM or pandas.
+fastapi==0.168.0
+starlette==1.10.0
+uvicorn==0.56.0
+psycopg[binary]==3.3.10
+confluent-kafka==2.16.2
+pyyaml==6.0.4

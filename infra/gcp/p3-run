@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run a command as the p3 user with /etc/p3.env loaded, from /opt/p3.
+#   sudo p3-run python -m stream.tail_alerts --count 10
+#   sudo p3-run python scripts/fetch_artifacts.py
+set -euo pipefail
+if [ "$(id -u)" != 0 ]; then
+  echo "run with sudo: sudo p3-run $*" >&2
+  exit 1
+fi
+set -a
+# shellcheck disable=SC1091
+. /etc/p3.env
+set +a
+cd /opt/p3
+exec runuser -u p3 -- env HOME=/var/lib/p3 PATH="/opt/p3/.venv/bin:/usr/local/bin:/usr/bin:/bin" "$@"

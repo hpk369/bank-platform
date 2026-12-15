@@ -97,7 +97,10 @@ def spark_session(app: str = "p3-spark-fraud", with_kafka: bool = True) -> Any:
     builder = (
         SparkSession.builder.appName(app)
         .master(spark_cfg["master"])
-        .config("spark.driver.memory", spark_cfg["driver_memory"])
+        .config(
+            "spark.driver.memory",
+            os.environ.get("SPARK_DRIVER_MEMORY") or spark_cfg["driver_memory"],
+        )
         .config("spark.sql.shuffle.partitions", str(spark_cfg["shuffle_partitions"]))
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.execution.arrow.pyspark.enabled", "true")

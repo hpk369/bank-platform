@@ -1,0 +1,28 @@
+# Spark Structured Streaming fraud job: card-txns -> score + rules + drivers -> alerts.
+# The checkpoint makes restarts resume where they stopped. Installed by infra/gcp/bootstrap.sh.
+[Unit]
+Description=p3 Spark fraud job (card-txns -> alerts)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=p3
+Group=p3
+WorkingDirectory=/opt/p3
+Environment=HOME=/var/lib/p3 PYTHONUNBUFFERED=1 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+Environment=FRAUD_MODEL_DIR=/data/models/fraud SPARK_CHECKPOINT_DIR=/data/checkpoints/fraud SPARK_DRIVER_MEMORY=1g
+EnvironmentFile=/etc/p3.env
+# With a checkpoint, Spark resumes from it; "latest" applies only to the very first start.
+ExecStart=/opt/p3/.venv/bin/python -m stream.spark_fraud --starting-offsets latest
+Restart=on-failure
+RestartSec=15
+# 3 GB cap for the whole job: JVM (driver heap SPARK_DRIVER_MEMORY) + Python workers.
+MemoryMax=3G
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

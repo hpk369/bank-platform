@@ -1,0 +1,26 @@
+# Replayer: ULB replay slice -> Kafka card-txns at event-time pace / REPLAY_SPEED, looping,
+# with a heartbeat to ops-heartbeat every 10 s. Installed by infra/gcp/bootstrap.sh.
+[Unit]
+Description=p3 replayer (card-txns + ops-heartbeat)
+After=network-online.target
+Wants=network-online.target
+# Keep retrying forever (e.g. while Aiven is powered off), 15 s apart.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=p3
+Group=p3
+WorkingDirectory=/opt/p3
+Environment=HOME=/var/lib/p3 PYTHONUNBUFFERED=1 REPLAY_SPEED=20 REPLAY_DIR=/data/out
+EnvironmentFile=/etc/p3.env
+ExecStart=/opt/p3/.venv/bin/python -m stream.replayer --file ${REPLAY_DIR}/ulb_replay.parquet --speed ${REPLAY_SPEED}
+Restart=on-failure
+RestartSec=15
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

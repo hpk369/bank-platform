@@ -104,3 +104,75 @@ def test_app_pins_revision_and_uses_zerogpu() -> None:
     assert "temperature=TEMPERATURE" in app and "max_new_tokens=MAX_NEW_TOKENS" in app
     readme = (SPACE / "README.md").read_text()
     assert readme.startswith("---\n") and "sdk: gradio" in readme and "app_file: app.py" in readme
+
+
+class _Encoding(dict[str, Any]):
+    """Like transformers 5.x BatchEncoding: a dict with .to(), and no .shape."""
+
+    def to(self, _device: str) -> _Encoding:
+        return self
+
+
+def _load_app_with_fakes(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, dict[str, Any]]:
+    import sys
+    from unittest.mock import MagicMock
+
+    import numpy as np
+
+    seen: dict[str, Any] = {}
+
+    class Tokenizer:
+        eos_token_id = 0
+
+        def apply_chat_template(self, messages: Any, **kwargs: Any) -> _Encoding:
+            seen["template_kwargs"] = kwargs
+            return _Encoding(input_ids=np.array([[5, 6, 7]]), attention_mask=np.ones((1, 3)))
+
+        def decode(self, ids: Any, skip_special_tokens: bool = False) -> str:
+            seen["decoded_ids"] = list(ids)
+            return " Summary: a note. "
+
+    class Model:
+        def to(self, _device: str) -> Model:
+            return self
+
+        def generate(self, **kwargs: Any) -> Any:
+            seen["generate_kwargs"] = kwargs
+            return np.array([[5, 6, 7, 8, 9]])
+
+    transformers = ModuleType("transformers")
+    transformers.AutoTokenizer = MagicMock(from_pretrained=lambda *a, **k: Tokenizer())  # type: ignore[attr-defined]
+    transformers.AutoModelForCausalLM = MagicMock(from_pretrained=lambda *a, **k: Model())  # type: ignore[attr-defined]
+    spaces = ModuleType("spaces")
+    spaces.GPU = lambda **_k: lambda fn: fn  # type: ignore[attr-defined]
+    torch = ModuleType("torch")
+    torch.bfloat16 = "bf16"  # type: ignore[attr-defined]
+    gradio = MagicMock()
+    gradio.Error = RuntimeError
+
+    for name, mod in {
+        "transformers": transformers,
+        "spaces": spaces,
+        "torch": torch,
+        "gradio": gradio,
+    }.items():
+        monkeypatch.setitem(sys.modules, name, mod)
+    monkeypatch.delitem(sys.modules, "prompt", raising=False)
+    monkeypatch.syspath_prepend(str(SPACE))
+    monkeypatch.setenv("NOTES_MODEL_REVISION", "0" * 40)
+    spec = importlib.util.spec_from_file_location("notes_app", SPACE / "app.py")
+    assert spec and spec.loader
+    app = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(app)
+    monkeypatch.delitem(sys.modules, "prompt", raising=False)
+    return app, seen
+
+
+def test_app_generates_with_dict_style_chat_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    app, seen = _load_app_with_fakes(monkeypatch)
+    out = app.generate_note(json.dumps(EVIDENCE), "")
+    assert out["note"] == "Summary: a note."
+    assert out["revision"] == "0" * 40 and out["retry"] is False
+    assert seen["template_kwargs"]["return_dict"] is True
+    assert set(seen["generate_kwargs"]) >= {"input_ids", "attention_mask"}
+    assert seen["decoded_ids"] == [8, 9]  # only the new tokens, not the prompt

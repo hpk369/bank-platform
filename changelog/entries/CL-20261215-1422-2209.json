@@ -1,0 +1,17 @@
+{
+  "id": "CL-20261215-1422-2209",
+  "timestamp": "2026-12-15T14:22:49Z",
+  "type": "fixed",
+  "summary": "Notes Space works on transformers 5: the chat template is read as a dict, transformers>=4.56,<6, and a test runs the app with a 5.x-style tokenizer.",
+  "reason": "The deployed Space installed transformers 5.x, where apply_chat_template returns a dict; inputs.shape raised AttributeError, so make notes-sample got no note.",
+  "issue": null,
+  "adr": null,
+  "branch": "v3",
+  "base_commit": "83d32ee",
+  "author": "Claude",
+  "files": [
+    "notes_space/app.py",
+    "notes_space/requirements.txt",
+    "tests/test_notes_space.py"
+  ]
+}
